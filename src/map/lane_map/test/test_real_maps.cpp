@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -73,7 +74,7 @@ TEST(RealMaps, EveryMapBuildsAndHangsTogether)
   odr::log::set_level(odr::log::Level::Error);  // Town12's thousands of unsupported-shape warnings
   const Config config;
 
-  std::printf("%-16s %6s %8s %9s %8s %9s %9s\n", "map", "lanes", "no next", "no prev", "lookup", "missed", "warnings");
+  std::printf("%-16s %6s %8s %9s %8s %9s\n", "map", "lanes", "no next", "no prev", "lookup", "warnings");
   for (const std::string& path : maps)
   {
     SCOPED_TRACE(path);
@@ -95,13 +96,20 @@ TEST(RealMaps, EveryMapBuildsAndHangsTogether)
         ASSERT_TRUE(std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.heading)) << id;
         ASSERT_GT(p.speed_limit, 0.0) << id;
       }
-      // Every link joins up: this lane ends inside the next lane's start (within its width plus tolerance).
+      // Every link can be driven: the ends meet, and the lanes overlap sideways.
       for (const std::string& next_id : lane.successors)
       {
         const LanePoint& end = lane.points.back();
         const LanePoint& start = net.lanes.at(next_id).points.front();
-        EXPECT_LE(std::hypot(start.x - end.x, start.y - end.y), 0.5 * start.width + 1.5 * config.connect_tolerance_m)
-            << id << " -> " << next_id;
+        const double along = (start.x - end.x) * std::cos(end.heading) + (start.y - end.y) * std::sin(end.heading);
+        // Only a lane as long as a full loop can lead into itself.
+        if (next_id == id)
+        {
+          EXPECT_GT(lane.length, 10.0) << id;
+        }
+        EXPECT_LE(std::abs(along), config.connect_tolerance_m) << id << " -> " << next_id;
+        EXPECT_LE(std::hypot(start.x - end.x, start.y - end.y),
+                  0.5 * (start.width + end.width) + config.connect_tolerance_m) << id << " -> " << next_id;
       }
       no_successor += lane.successors.empty();
       no_predecessor += lane.predecessors.empty();
@@ -122,20 +130,7 @@ TEST(RealMaps, EveryMapBuildsAndHangsTogether)
     }
     EXPECT_GE(lookup_ok, 0.99 * lookup_tried);
 
-    // Links the routing graph missed: a lane ending exactly where another starts,
-    // pointing the same way, that isn't listed as its successor.
-    int missed = 0;
-    for (const auto& [id, lane] : net.lanes)
-    {
-      const LanePoint& end = lane.points.back();
-      const auto ahead = index.lane_at(end.x + 0.2 * std::cos(end.heading), end.y + 0.2 * std::sin(end.heading), end.heading);
-      if (ahead && *ahead != id && net.lanes.at(*ahead).points.front().s == 0 &&
-          std::hypot(net.lanes.at(*ahead).points.front().x - end.x, net.lanes.at(*ahead).points.front().y - end.y) < 0.1 &&
-          std::find(lane.successors.begin(), lane.successors.end(), *ahead) == lane.successors.end())
-        ++missed;
-    }
-
-    std::printf("%-16s %6zu %8d %9d %4d/%-4d %9d %9zu\n", name_of(path).c_str(), net.lanes.size(), no_successor,
-                no_predecessor, lookup_ok, lookup_tried, missed, net.warnings.size());
+    std::printf("%-16s %6zu %8d %9d %4d/%-4d %9zu\n", name_of(path).c_str(), net.lanes.size(), no_successor,
+                no_predecessor, lookup_ok, lookup_tried, net.warnings.size());
   }
 }

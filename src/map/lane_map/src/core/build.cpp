@@ -22,6 +22,7 @@
 #include "OpenDriveMap.h"
 #include "Road.h"
 #include "RoadMark.h"
+#include "RoutingGraph.h"
 
 namespace lane_map::core
 {
@@ -158,26 +159,61 @@ void fill_s_and_heading(std::vector<LanePoint>& points)
   }
 }
 
-// Does `to` carry on where `from` ends? `from`'s end must run into `to`'s start:
-// within the tolerance along the road, and, sideways, inside `to`'s width (plus
-// the tolerance), pointing the same way at the same height. Landing inside the
-// width rather than on the centre covers a lane that ends by narrowing to 0 m
-// (a merge: it ends on the edge of the lane it joins) and lanes shifted sideways
-// where a new lane section starts (roadworks). An adjacent lane, a whole lane
-// width away, doesn't count; nor does a lane that opens up beside us from 0 m.
-bool connects(const Lane& from, const Lane& to, const Config& config)
+// Where `to` starts, as seen from where `from` ends.
+struct Joint
 {
-  if (from.points.empty() || to.points.empty())
-    return false;
+  double along, sideways, up, turn;  // m, m, m, rad
+};
+
+Joint joint(const Lane& from, const Lane& to)
+{
   const LanePoint& end = from.points.back();
   const LanePoint& start = to.points.front();
   const double dx = start.x - end.x, dy = start.y - end.y;
-  const double along = dx * std::cos(end.heading) + dy * std::sin(end.heading);
-  const double sideways = -dx * std::sin(end.heading) + dy * std::cos(end.heading);
-  return std::abs(along) <= config.connect_tolerance_m &&
-         std::abs(sideways) <= 0.5 * start.width + config.connect_tolerance_m &&
-         std::abs(start.z - end.z) <= config.connect_height_tolerance_m &&
-         std::abs(wrap_angle(start.heading - end.heading)) <= config.connect_heading_tolerance_rad;
+  return {dx * std::cos(end.heading) + dy * std::sin(end.heading),
+          std::abs(-dx * std::sin(end.heading) + dy * std::cos(end.heading)), start.z - end.z,
+          std::abs(wrap_angle(start.heading - end.heading))};
+}
+
+// libOpenDRIVE lists some junction links, and every link on a left-hand-traffic
+// road, against the driving direction. Such a lane's end is nearer than its start.
+bool points_backwards(const Lane& from, const Lane& to)
+{
+  const LanePoint& end = from.points.back();
+  const LanePoint& a = to.points.front();
+  const LanePoint& b = to.points.back();
+  return std::hypot(a.x - end.x, a.y - end.y) > std::hypot(b.x - end.x, b.y - end.y) + 1e-6;
+}
+
+// Can a link the map declares really be driven? The ends must meet, and the two
+// lanes must overlap sideways. A sharp bend is fine, since the map says they join.
+bool declared_link_joins(const Lane& from, const Lane& to, const Config& config)
+{
+  const Joint j = joint(from, to);
+  const double half_widths = 0.5 * (from.points.back().width + to.points.front().width);
+  return std::abs(j.along) <= config.connect_tolerance_m &&
+         (j.sideways <= config.connect_tolerance_m || j.sideways < half_widths - 1e-3) &&
+         std::abs(j.up) <= config.connect_height_tolerance_m && j.turn < M_PI / 2;
+}
+
+// May a link the map does NOT declare be inferred? Much stricter: the centre
+// lines must meet and run straight on.
+bool lines_up(const Lane& from, const Lane& to, const Config& config)
+{
+  const Joint j = joint(from, to);
+  return std::abs(j.along) <= config.infer_tolerance_m && j.sideways <= config.infer_tolerance_m &&
+         std::abs(j.up) <= config.connect_height_tolerance_m && j.turn <= config.infer_heading_tolerance_rad;
+}
+
+// A lane that narrows to nothing at the end of its lane section ends on the edge
+// of the lane it merges into, in the next section of the same road.
+bool merges_into(const Lane& from, const Lane& to, const Config& config)
+{
+  const Joint j = joint(from, to);
+  return from.road_id == to.road_id && std::abs(from.section_index - to.section_index) == 1 &&
+         from.points.back().width < config.min_lane_width_m && std::abs(j.along) <= config.infer_tolerance_m &&
+         j.sideways <= 0.5 * to.points.front().width + config.infer_tolerance_m &&
+         std::abs(j.up) <= config.connect_height_tolerance_m && j.turn <= config.infer_heading_tolerance_rad;
 }
 
 odr::OpenDriveMap check_loaded(odr::OpenDriveMap map, const std::string& what)
@@ -352,11 +388,51 @@ LaneNetwork build_network(const odr::OpenDriveMap& map, const Config& config)
     lane.right = neighbour(rht ? away_from_ref : skip_zero(toward_ref));
   }
 
-  // 3. Successors: every lane this one runs into where it ends (see connects()).
-  // This comes from the geometry, not from the links written in the map file,
-  // because those are unreliable: CARLA's Town07 leaves out links between lanes
-  // that really join, and Town03 and Town06 list links to lanes that start
-  // metres away. The geometry is what a car actually drives.
+  // 3. Successors, from the links the map declares. Being close isn't enough to
+  // join two lanes: a road can be shorter than any tolerance (so a lane would
+  // skip over it, or lead into itself), and roadworks can shift a lane nearer to
+  // its neighbour's continuation than to its own. The geometry only checks the
+  // declared links, and a link that can't be driven is dropped with a warning.
+  const odr::RoutingGraph graph = map.get_routing_graph();
+  std::map<odr::LaneKey, std::string> our_ids;
+  for (const auto& [id, lane] : network.lanes)
+    our_ids.emplace(odr::LaneKey(lane.road_id, lane.section_s0, lane.odr_lane_id), id);
+
+  std::set<std::string> declares_next, has_declared_previous;
+  for (auto& [id, lane] : network.lanes)
+  {
+    const odr::LaneKey key(lane.road_id, lane.section_s0, lane.odr_lane_id);
+    std::vector<odr::LaneKey> candidates = graph.get_lane_successors(key);
+    if (map.id_to_road.at(lane.road_id).left_hand_traffic)
+    {
+      // The graph assumes right-hand traffic, so here the way on is a "predecessor".
+      const std::vector<odr::LaneKey> reversed = graph.get_lane_predecessors(key);
+      candidates.insert(candidates.end(), reversed.begin(), reversed.end());
+    }
+    std::set<std::string> found;
+    for (const odr::LaneKey& candidate : candidates)
+    {
+      const auto it = our_ids.find(candidate);
+      if (it == our_ids.end())
+        continue;  // not a driving lane
+      const Lane& next = network.lanes.at(it->second);
+      if (points_backwards(lane, next))
+        continue;
+      declares_next.insert(id);
+      if (declared_link_joins(lane, next, config) || merges_into(lane, next, config))
+      {
+        found.insert(next.id);
+        has_declared_previous.insert(next.id);
+      }
+      else
+        network.warnings.push_back("The map links lane " + id + " to " + next.id +
+                                   ", but they don't meet; link ignored");
+    }
+    lane.successors.assign(found.begin(), found.end());
+  }
+
+  // 4. Fill real gaps: lanes the map gives no way on from at all. Only strictly,
+  // never to themselves, and always with a warning, since it's a guess.
   std::vector<std::pair<GeoPoint, const Lane*>> starts;
   double widest_start = 0;
   for (const auto& [id, lane] : network.lanes)
@@ -368,14 +444,23 @@ LaneNetwork build_network(const odr::OpenDriveMap& map, const Config& config)
 
   for (auto& [id, lane] : network.lanes)
   {
+    if (declares_next.count(id))
+      continue;
     const LanePoint& end = lane.points.back();
-    // Search far enough to reach any lane whose width this end could land in.
-    const double r = config.connect_tolerance_m + 0.5 * widest_start;
+    const double r = config.infer_tolerance_m + 0.5 * widest_start;
     const GeoBox around_end(GeoPoint(end.x - r, end.y - r), GeoPoint(end.x + r, end.y + r));
     std::set<std::string> found;
     for (auto it = start_index.qbegin(bgi::intersects(around_end)); it != start_index.qend(); ++it)
-      if (connects(lane, *it->second, config))
-        found.insert(it->second->id);
+    {
+      const Lane& next = *it->second;
+      if (next.id == id || points_backwards(lane, next))
+        continue;
+      const bool continues = !has_declared_previous.count(next.id) && lines_up(lane, next, config);
+      if (continues || merges_into(lane, next, config))
+        found.insert(next.id);
+    }
+    for (const std::string& next : found)
+      network.warnings.push_back("The map doesn't link lane " + id + " to anything; inferred " + next);
     lane.successors.assign(found.begin(), found.end());
   }
   for (const auto& [id, lane] : network.lanes)

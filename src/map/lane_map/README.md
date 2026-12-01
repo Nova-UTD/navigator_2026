@@ -5,7 +5,7 @@ The car's GPS and rulebook. It loads any OpenDRIVE (`.xodr`) map as a network of
 **Status:** step 1 of 4 done: [#11](https://github.com/Nova-UTD/navigator_2026/issues/11), load the map and build the lane network. Next: [#16](https://github.com/Nova-UTD/navigator_2026/issues/16) route A → B, [#17](https://github.com/Nova-UTD/navigator_2026/issues/17) `/map/road_ahead`, [#18](https://github.com/Nova-UTD/navigator_2026/issues/18) rules ahead.
 
 ## What it builds
-At startup, and again whenever CARLA loads a different town, every driving lane in the map becomes a `Lane` (`include/lane_map/core/types.hpp`):
+At startup, and again whenever the map's name or any of its content changes (a load that fails is retried every 5 s), every driving lane in the map becomes a `Lane` (`include/lane_map/core/types.hpp`):
 
 | Field | What it is |
 |---|---|
@@ -20,7 +20,8 @@ Plus `LaneIndex::lane_at(x, y, heading)`: which lane a point is in (an R-tree of
 ### How it works on any map
 Nothing in the code names a map, road or coordinate. Maps differ in how carefully they're made, so each step relies on what's dependable:
 - **Direction:** lanes right of the reference line drive along it, lanes left of it drive against it (flipped for left-hand-traffic roads). Points are reversed for lanes that drive against it, so nothing downstream needs to know.
-- **Successors come from the geometry, not the links written in the file.** A lane's successors are the lanes it runs into where it ends: within 0.5 m along the road, and sideways inside the next lane's width (plus 0.5 m), pointing the same way (within 60°), at the same height (within 1 m). Landing inside the width, not on the centre, covers lanes that end by narrowing to 0 m and merging into the lane beside them (motorway on-ramps, 2+1 roads) and lanes shifted sideways where a new lane section starts (roadworks). The file's links are unreliable: CARLA's Town07 leaves out links between lanes that really join, and Town03 and Town06 list links to lanes that start metres away.
+- **Successors come from the links the map declares; the geometry checks them.** A declared link is kept if the two lanes' ends meet (within 0.5 m along the road and 1 m in height, less than 90° apart) and the lanes overlap sideways. Otherwise it's dropped with a warning: Town03 links `1608/0/-2` to a lane a whole lane width to the side. Being close is not enough to join two lanes: Towns 03-07 have roads 1-40 cm long, which a distance rule skips over or joins to themselves, and roadworks can shift a lane nearer to its neighbour's continuation than to its own.
+- **Real gaps are filled strictly.** Only a lane the map links to nothing gets an inferred link: to a lane nothing else leads into, lining up within 0.1 m and 11°, or, if it narrows to nothing at the end of its section, to the lane it merges into in the next section. Each one is reported as a warning.
 - **Left-hand traffic** (`rule="LHT"` on a road) flips which side drives which way.
 - **Speed limits** are read per point, since a road's limit can change partway along it. Roads with none get `default_speed_limit_mps`.
 - **Lanes that are never wider than 5 cm** are dropped, with a warning.
@@ -54,7 +55,7 @@ Colours are chosen for RViz's light grey background:
 - **Faint grey:** lane edges with no painted line
 
 ## Settings
-All in `config/params.yaml`, each with its unit: `map_source` (`carla` | `file`), `map_file`, `frame_id`, `check_period_s`, `sample_spacing_m`, `default_speed_limit_mps`, `min_lane_width_m`, `connect_tolerance_m`, `connect_heading_tolerance_rad`, `connect_height_tolerance_m`, `viz_point_step`.
+All in `config/params.yaml`, each with its unit: `map_source` (`carla` | `file`), `map_file`, `frame_id`, `check_period_s`, `sample_spacing_m`, `default_speed_limit_mps`, `min_lane_width_m`, `connect_tolerance_m`, `connect_height_tolerance_m`, `infer_tolerance_m`, `infer_heading_tolerance_rad`, `retry_period_s`, `viz_point_step`.
 
 ## Run it on its own
 In the Navigator container, after `colcon build --packages-select libopendrive lane_map` and `source install/setup.bash`:
@@ -73,11 +74,12 @@ colcon test --packages-select lane_map
 colcon test-result --verbose --test-result-base build/lane_map
 ```
 - `test/test_build.cpp`, `test/test_lookup.cpp`: on `test/fixtures/test_map.xodr`, a small hand-written map (described at the top of the file) where every expected value can be worked out by hand.
+- `test/test_connectivity.cpp`: which lanes lead into which, on a tiny map per case (very short roads, roadworks, merges, wrong and missing links). `test/test_reload.cpp`: when a map is loaded again.
 - `test/test_real_maps.cpp`: every CARLA town and campus, found on disk at the paths the Navigator container mounts. These maps are over the repo's 1 MB file limit, so the test skips itself when they aren't there (as on GitHub's CI). Choose the maps with `LANE_MAP_REAL_MAPS=/a.xodr:/b.xodr`. Run `build/lane_map/test_real_maps` to see its table: lanes, lanes with no successor or predecessor, and how many lane midpoints the lookup finds correctly.
 
 ## Layout
 ```text
-include/lane_map/core/   types.hpp, config.hpp, build.hpp, lookup.hpp   the logic, no ROS
+include/lane_map/core/   types.hpp, config.hpp, build.hpp, lookup.hpp, reload.hpp   the logic, no ROS
 src/core/                build.cpp, lookup.cpp
 src/node.cpp             the ROS wrapper: parameters, loading, publishing
 src/viz.cpp              lanes → RViz markers

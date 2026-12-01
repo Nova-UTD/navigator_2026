@@ -15,6 +15,7 @@
 
 #include "OpenDriveMap.h"
 #include "lane_map/core/build.hpp"
+#include "lane_map/core/reload.hpp"
 #include "lane_map/viz.hpp"
 
 namespace lane_map
@@ -36,7 +37,10 @@ public:
     config_.default_speed_limit_mps = declare_parameter<double>("default_speed_limit_mps", config_.default_speed_limit_mps);
     config_.min_lane_width_m = declare_parameter<double>("min_lane_width_m", config_.min_lane_width_m);
     config_.connect_tolerance_m = declare_parameter<double>("connect_tolerance_m", config_.connect_tolerance_m);
-    config_.connect_heading_tolerance_rad = declare_parameter<double>("connect_heading_tolerance_rad", config_.connect_heading_tolerance_rad);
+    config_.infer_tolerance_m = declare_parameter<double>("infer_tolerance_m", config_.infer_tolerance_m);
+    config_.infer_heading_tolerance_rad =
+        declare_parameter<double>("infer_heading_tolerance_rad", config_.infer_heading_tolerance_rad);
+    reload_ = core::ReloadTracker(declare_parameter<double>("retry_period_s", 5.0));
     config_.connect_height_tolerance_m = declare_parameter<double>("connect_height_tolerance_m", config_.connect_height_tolerance_m);
 
     if (map_source_ != "carla" && map_source_ != "file")
@@ -80,30 +84,33 @@ public:
 private:
   void tick()
   {
+    const double now_s = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     if (map_source_ == "file")
     {
-      if (!loaded_name_)
-        load([&] { return core::load_map_file(map_file_); }, map_file_);
+      if (reload_.should_load(map_file_, "", now_s))
+        reload_.loaded(map_file_, "", now_s, load([&] { return core::load_map_file(map_file_); }, map_file_));
       return;
     }
 
-    if (!latest_world_info_ || latest_world_info_->opendrive.empty())
-      return;
-    // Rebuild only when the map changes (CARLA loaded a different town).
-    const std::string& name = latest_world_info_->map_name;
-    const std::size_t size = latest_world_info_->opendrive.size();
-    if (loaded_name_ == name && loaded_size_ == size)
-      return;
     const auto msg = latest_world_info_;
-    load([&] { return core::load_map_string(msg->opendrive); }, name);
-    loaded_size_ = size;  // even on failure, so a bad map isn't retried every tick
+    if (!msg || msg->opendrive.empty())
+      return;
+    // The whole map text is compared, so skip that when this is the very message
+    // already loaded (the timer runs far more often than messages arrive).
+    if (msg == loaded_msg_ && network_)
+      return;
+    if (reload_.should_load(msg->map_name, msg->opendrive, now_s))
+      reload_.loaded(msg->map_name, msg->opendrive, now_s,
+                     load([&] { return core::load_map_string(msg->opendrive); }, msg->map_name));
+    loaded_msg_ = msg;
   }
 
+  // Returns whether it worked.
   template <typename LoadFn>
-  void load(LoadFn load_fn, const std::string& name)
+  bool load(LoadFn load_fn, const std::string& name)
   {
     const auto start = std::chrono::steady_clock::now();
-    loaded_name_ = name;
+    attempted_ = true;
     try
     {
       const odr::OpenDriveMap map = load_fn();
@@ -119,9 +126,11 @@ private:
       visualization_msgs::msg::MarkerArray clear_all;
       clear_all.markers.push_back(clear);
       lanes_viz_pub_->publish(clear_all);
-      status_ = "Could not load map " + name + ": " + e.what();
-      RCLCPP_ERROR(get_logger(), "%s", status_.c_str());
-      return;
+      const std::string error = "Could not load map " + name + ": " + e.what();
+      if (error != status_)  // say it once, not on every retry
+        RCLCPP_ERROR(get_logger(), "%s (will keep trying)", error.c_str());
+      status_ = error;
+      return false;
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 
@@ -145,6 +154,7 @@ private:
     // time that doesn't exist and silently draws nothing.
     lanes_viz_ = lane_markers(*network_, frame_id_, builtin_interfaces::msg::Time(), viz_point_step_);
     lanes_viz_pub_->publish(lanes_viz_);
+    return true;
   }
 
   // RViz throws away markers it can't place yet: if they arrive before it has
@@ -165,7 +175,7 @@ private:
     msg.message = status_;
     if (network_)
       msg.level = diagnostic_msgs::msg::DiagnosticStatus::OK;
-    else if (loaded_name_)
+    else if (attempted_)
       msg.level = diagnostic_msgs::msg::DiagnosticStatus::ERROR;  // tried and failed
     else
       msg.level = diagnostic_msgs::msg::DiagnosticStatus::WARN;  // still waiting
@@ -181,8 +191,9 @@ private:
   carla_msgs::msg::CarlaWorldInfo::SharedPtr latest_world_info_;
 
   // State
-  std::optional<std::string> loaded_name_;
-  std::size_t loaded_size_ = 0;
+  core::ReloadTracker reload_{5.0};
+  carla_msgs::msg::CarlaWorldInfo::SharedPtr loaded_msg_;
+  bool attempted_ = false;  // a load has been tried, whether or not it worked
   std::optional<core::LaneNetwork> network_;
   visualization_msgs::msg::MarkerArray lanes_viz_;  // built once per map, re-sent by republish_viz
   std::string status_;

@@ -12,20 +12,25 @@ lane_map:
     # waits before it's built.
     check_period_s: 0.1
 
+    # s; after a failed load, how long to wait before trying again.
+    retry_period_s: 5.0
+
     # m between centre-line points.
     sample_spacing_m: 0.5
     # m/s (13.4 = 30 mph); speed limit for roads the map gives none.
     default_speed_limit_mps: 13.4
     # m; lanes never wider than this are dropped (zero-width placeholders).
     min_lane_width_m: 0.05
-    # m; where a lane ends must be within this distance of its successor's start
-    # along the road, and sideways inside the successor's width plus this (so a
-    # lane that ends by merging into the next one still links to it).
+    # Links between lanes come from the map. A declared link is kept only if it
+    # can be driven: m; largest gap between where one lane ends and the next starts.
     connect_tolerance_m: 0.5
-    # rad (60 deg); and point within this angle of the lane's last heading.
-    connect_heading_tolerance_rad: 1.05
-    # m; and be within this height (so a bridge above doesn't count).
+    # m; largest height difference between the two ends.
     connect_height_tolerance_m: 1.0
+    # A lane the map links to nothing gets an inferred link only if another lane
+    # lines up with it: m; largest gap between the centre lines.
+    infer_tolerance_m: 0.1
+    # rad (11 deg); largest change of heading.
+    infer_heading_tolerance_rad: 0.2
 
     # Draw every n-th centre-line point in RViz (2 = every 1 m). Higher keeps
     # the marker message small on very big maps.

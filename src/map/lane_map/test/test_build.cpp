@@ -39,7 +39,9 @@ TEST_F(TestMap, OneLanePerDrivingLane)
     ids.push_back(id);
   EXPECT_EQ(ids, (std::vector<std::string>{"1/0/-1", "1/0/1", "2/0/-1", "2/0/1", "3/0/-1", "3/1/-1", "3/1/-2",
                                            "4/0/-1"}));
-  EXPECT_TRUE(net.warnings.empty());
+  // The only thing to report: road 3's way on to road 4 is missing from the file.
+  ASSERT_EQ(net.warnings.size(), 1u);
+  EXPECT_EQ(net.warnings[0], "The map doesn't link lane 3/1/-1 to anything; inferred 4/0/-1");
 }
 
 TEST_F(TestMap, CentreLineAlongTheReferenceLine)
