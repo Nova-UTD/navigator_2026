@@ -17,16 +17,29 @@ jobs:
           cd $GITHUB_WORKSPACE
           echo Workspace directory: $(pwd)
 
+      - name: Check ROS-independent core code
+        run: |
+          python3 .github/scripts/test_check_core_imports.py
+          python3 .github/scripts/check_core_imports.py src
+
       - name: Build Navigator Docker image
         run: |
           docker build -t navigator -f Dockerfile .
 
-      - name: Build Navigator using latest Docker image
+      - name: Build and test Navigator in Docker
         run: |
           docker run \
             --rm \
-            -v $PWD:/navigator \
+            -v "$PWD:/navigator" \
             --net=host \
             -e="DISPLAY" \
             navigator \
-            "colcon build --packages-select cyclonedds --cmake-clean-cache && . install/setup.bash && colcon build --cmake-clean-cache"
+            'colcon build --packages-select cyclonedds --cmake-clean-cache &&
+             . install/setup.bash &&
+             colcon build --cmake-clean-cache &&
+             . install/setup.bash &&
+             {
+               test_status=0
+               colcon test --event-handlers console_direct+ --return-code-on-test-failure || test_status=$?
+               colcon test-result --verbose && exit "$test_status"
+             }'
