@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>lidar_localization</name>
+  <version>0.0.0</version>
+  <description>Finds the car on a prebuilt LiDAR map with KISS-ICP and MapClosures, and builds and scores those maps</description>
+  <maintainer email="91702028+RonShk@users.noreply.github.com">Ron Shaked</maintainer>
+  <license>MIT License</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>diagnostic_msgs</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
+  <!-- Only used to check the loaded town in CARLA (world_info_topic). -->
+  <exec_depend>carla_msgs</exec_depend>
+  <!-- pip: kiss-icp, map_closures, open3d, g2o-python, rosbags (installed by the Dockerfile). -->
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
