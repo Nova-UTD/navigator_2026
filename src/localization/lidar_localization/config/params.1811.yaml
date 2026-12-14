@@ -1,0 +1,50 @@
+# lidar_localization on 1811. Same node and numbers as params.carla.yaml; only
+# the inputs, frames and clock differ.
+#
+# NOT CHECKED ON THE CAR YET: the Ouster topic and the frames below are the
+# Ouster ROS driver's usual names. 1811 also needs a URDF so tf has
+# base_link <- the LiDAR's frame (where the Ouster is mounted).
+/**:
+  ros__parameters:
+    use_sim_time: false
+
+    # --- Inputs and frames ---
+    # Raw LiDAR from the Ouster driver.
+    input_topic: /ouster/points
+    # The Ouster driver usually publishes best-effort, and a reliable subscriber can't connect to
+    # a best-effort publisher. NOT CHECKED ON THE CAR YET.
+    input_reliability: best_effort
+    # The car's frame. The LiDAR's mounting comes from tf (base_link <- the cloud's frame_id).
+    vehicle_frame: base_link
+    map_frame: map
+    # No CARLA on the car: no town check.
+    world_info_topic: ""
+
+    # --- The map ---
+    map_dir: ""
+    publish_map: false
+    global_map_voxel_m: 1.0
+
+    # --- Everything below matches params.carla.yaml (see the comments there) ---
+    min_range_m: 5.0
+    max_range_m: 100.0
+    voxel_size_m: 1.0
+    max_points_per_voxel: 20
+    local_map_range_m: 60.0
+    closure_inliers_threshold: 10
+    icp_max_correspondence_m: 0.02
+    pose_graph_iterations: 1000
+    pose_graph_translation_stddev_m: 0.5
+    pose_graph_rotation_stddev_deg: 0.6
+    position_stddev_m: 0.5
+    heading_stddev_rad: 0.05
+    # scans; scans waiting for the localizer kept at most (older ones are dropped, counted and
+    # warned about). The ROS subscription keeps as many.
+    scan_queue_size: 10
+    # CPU threads KISS-ICP may use; 0 = every core. Offline on the 64-core lab machine, every core
+    # was faster (30 ms/scan) than 8 (43 ms). Worth checking on the car's computer.
+    max_threads: 0
+    tf_timeout_s: 0.1
+    trail_length: 500
+    publish_debug: false
+    debug_every_n_scans: 5

@@ -96,3 +96,17 @@ camera_object_detector = Node(
     executable='camera_object_detector'
 )
 
+
+# Needs a prebuilt LiDAR map: set map_dir to a map from
+# `ros2 run lidar_localization build_map`. Maps are stored outside git.
+lidar_localization = Node(
+    package='lidar_localization',
+    executable='lidar_localization_node',
+    name='lidar_localization',
+    # Open3D (OpenMP) otherwise starts a thread per core, and on big machines they fight.
+    additional_env={'OMP_NUM_THREADS': '8'},
+    parameters=[
+        NAVIGATOR_DIR + 'src/localization/lidar_localization/config/params.carla.yaml',
+        {'map_dir': ''},
+    ]
+)

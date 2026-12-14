@@ -165,5 +165,6 @@
     "typeindex": "cpp",
     "typeinfo": "cpp",
     "variant": "cpp"
-  }
+  },
+  "ROS2.distro": "humble"
 }
