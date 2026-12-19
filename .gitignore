@@ -37,3 +37,6 @@ rosbag2*
 *.zip
 *.tar
 *.tar.gz
+
+# Per-machine values written by docker/git_dir.sh
+.env

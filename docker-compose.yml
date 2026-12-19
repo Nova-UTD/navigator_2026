@@ -21,6 +21,10 @@ services:
       - type: bind
         source: $PWD
         target: /navigator
+      # The repo's real .git folder, so git works in worktrees too (written by docker/git_dir.sh)
+      - type: bind
+        source: ${GIT_COMMON_DIR:-./.git}
+        target: ${GIT_COMMON_DIR:-/navigator/.git}
       - type: bind
         source: /home/share/carla
         target: /carla

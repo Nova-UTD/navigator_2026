@@ -42,6 +42,10 @@ grep -qF "$X11_ENV" ~/.bashrc || echo "$X11_ENV" >> ~/.bashrc
 eval "$X11_ENV"
 [ -n "$DISPLAY" ] || echo "⚠️  No X display set; RViz won't open. Run docker/x11.sh on the host."
 
+# The repo belongs to the host user, but the container runs as root; without this git refuses it.
+git config --global --get-all safe.directory | grep -qx /navigator \
+    || git config --global --add safe.directory /navigator
+
 echo "👍 Finished environment setup"
 
 if [ -z ${@+x} ]; then
