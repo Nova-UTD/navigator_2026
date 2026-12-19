@@ -3,6 +3,9 @@ name: Build and Test
 
 on:
   pull_request:
+  # Runs on dev save the mmcv wheel where every PR can restore it.
+  push:
+    branches: [dev]
   workflow_dispatch:
 
 jobs:
@@ -17,9 +20,39 @@ jobs:
           cd $GITHUB_WORKSPACE
           echo Workspace directory: $(pwd)
 
+      # Compiling MMCV takes ~13 minutes, so keep the wheel in the Actions
+      # cache, keyed on the Dockerfile's mmcv-wheel stage.
+      - name: Compute mmcv wheel cache key
+        id: mmcv-key
+        run: |
+          hash=$(sed -n '/^# >>> mmcv-wheel/,/^# <<< mmcv-wheel/p' Dockerfile | sha256sum | cut -c1-16)
+          echo "key=mmcv-wheel-$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Restore mmcv wheel
+        id: mmcv-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mmcv-wheel
+          key: ${{ steps.mmcv-key.outputs.key }}
+
+      - name: Build mmcv wheel (cache miss)
+        if: steps.mmcv-cache.outputs.cache-hit != 'true'
+        run: |
+          docker build --target mmcv-wheel --output type=local,dest=${{ runner.temp }}/mmcv-wheel -f Dockerfile .
+          # Free the disk space the compile used before the main build.
+          docker builder prune -af
+
+      - name: Save mmcv wheel
+        if: steps.mmcv-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mmcv-wheel
+          key: ${{ steps.mmcv-key.outputs.key }}
+
       - name: Build Navigator Docker image
         run: |
-          docker build -t navigator -f Dockerfile .
+          ls -lh ${{ runner.temp }}/mmcv-wheel
+          docker build --build-context mmcv-wheel=${{ runner.temp }}/mmcv-wheel -t navigator -f Dockerfile .
 
       - name: Build Navigator using latest Docker image
         run: |
