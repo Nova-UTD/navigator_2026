@@ -14,8 +14,9 @@
     "runServices": [
         "navigator_carla"
     ],
-    // Runs on the host before connecting: find a working X display for RViz (written to .x11/).
-    "initializeCommand": "docker/x11.sh",
+    // Runs on the host before connecting: find a working X display for RViz (written to .x11/),
+    // and the repo's .git folder so git works in worktrees (written to .env).
+    "initializeCommand": "docker/x11.sh && docker/git_dir.sh",
     // Pass a command so entrypoint.sh exits instead of `exec bash` (which never returns and hangs the attach).
     // Uses the repo's copy so changes apply without rebuilding the image.
     "postAttachCommand": "bash /navigator/docker/entrypoint.sh true",

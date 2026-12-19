@@ -13,6 +13,9 @@ cd "$(dirname "$0")/.."
 # Find a working X display for RViz and write it to .x11/ (read by entrypoint.sh)
 export DISPLAY="$(docker/x11.sh)"
 
+# Find the repo's .git folder and write it to .env, so git works in worktrees (read by compose)
+docker/git_dir.sh
+
 # --no-recreate: never replace a running container just because env vars (DISPLAY, etc.) differ
 docker compose up -d --no-recreate navigator_carla
 
