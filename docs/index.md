@@ -37,12 +37,12 @@ $ cd navigator
 ```
 > Any contributor: If simply running the stack is the goal, then checking out `dev` or `main` can make sense. If you aim to contribute, you should create your own fork of the `dev` branch and check that repository out instead. More details about contributing [can be found here](Contributing/index.md).
 
-4. Build our Docker container. The sequence of commands used to build the container is given in the `Dockerfile` file and the build and run parameters are specified in the `docker-compose.yml` file.
+4. Download our Docker image. It is built from the `Dockerfile` on `dev` and published as `ghcr.io/nova-utd/navigator:dev`; the run parameters are in `docker-compose.yml`. Step 5 downloads it automatically if you don't have it, and this gets the latest one:
 ```
-$ docker compose build navigator
+$ docker compose pull navigator
 ```
-> Nova Members: A Docker image for Navigator already exists on the Quad, so there is no need to rebuild it (unless you've changed it!).
-> Other Users: Some customization of the `docker-compose.yml` file may be needed to link it up with your installation of Carla. You should be able to build the image without doing that first.
+> Changing the `Dockerfile`? Build it locally instead with `docker compose build navigator`. Your local build replaces the downloaded image until you pull again.
+> Other Users: Some customization of the `docker-compose.yml` file may be needed to link it up with your installation of Carla. You should be able to download the image without doing that first.
 
 5. Run the Docker image. Here we are specifically launching the container so it is configured to run with the CARLA simulator:
 ```

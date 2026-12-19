@@ -14,21 +14,43 @@ jobs:
     steps:
       # Checks-out the repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v3
+        with:
+          # The PR's merge commit and its first parent (dev), to see what the PR changes
+          fetch-depth: 2
 
       - name: Enter Workspace
         run: |
           cd $GITHUB_WORKSPACE
           echo Workspace directory: $(pwd)
 
+      # Most PRs don't touch the image, so download the one .github/workflows/dev-image.yml built from
+      # dev instead of building it. Build it here when the PR changes it, on pushes to dev, or when
+      # the download fails.
+      - name: Download the prebuilt image, unless this PR changes it
+        id: image
+        run: |
+          image=ghcr.io/nova-utd/navigator:dev
+          if [ "${{ github.event_name }}" = pull_request ] \
+              && git diff --quiet HEAD^1 HEAD -- Dockerfile docker/entrypoint.sh .dockerignore \
+              && docker pull "$image"; then
+            docker tag "$image" navigator
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "This run builds the image."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Compiling MMCV takes ~13 minutes, so keep the wheel in the Actions
       # cache, keyed on the Dockerfile's mmcv-wheel stage.
       - name: Compute mmcv wheel cache key
+        if: steps.image.outputs.build == 'true'
         id: mmcv-key
         run: |
           hash=$(sed -n '/^# >>> mmcv-wheel/,/^# <<< mmcv-wheel/p' Dockerfile | sha256sum | cut -c1-16)
           echo "key=mmcv-wheel-$hash" >> "$GITHUB_OUTPUT"
 
       - name: Restore mmcv wheel
+        if: steps.image.outputs.build == 'true'
         id: mmcv-cache
         uses: actions/cache/restore@v4
         with:
@@ -36,20 +58,21 @@ jobs:
           key: ${{ steps.mmcv-key.outputs.key }}
 
       - name: Build mmcv wheel (cache miss)
-        if: steps.mmcv-cache.outputs.cache-hit != 'true'
+        if: steps.image.outputs.build == 'true' && steps.mmcv-cache.outputs.cache-hit != 'true'
         run: |
           docker build --target mmcv-wheel --output type=local,dest=${{ runner.temp }}/mmcv-wheel -f Dockerfile .
           # Free the disk space the compile used before the main build.
           docker builder prune -af
 
       - name: Save mmcv wheel
-        if: steps.mmcv-cache.outputs.cache-hit != 'true'
+        if: steps.image.outputs.build == 'true' && steps.mmcv-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/mmcv-wheel
           key: ${{ steps.mmcv-key.outputs.key }}
 
       - name: Build Navigator Docker image
+        if: steps.image.outputs.build == 'true'
         run: |
           ls -lh ${{ runner.temp }}/mmcv-wheel
           docker build --build-context mmcv-wheel=${{ runner.temp }}/mmcv-wheel -t navigator -f Dockerfile .
