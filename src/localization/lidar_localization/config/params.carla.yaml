@@ -1,0 +1,90 @@
+# lidar_localization in CARLA. params.1811.yaml is the same node on the real car:
+# only the topic, frames and clock differ. The localization numbers are Aaroh's
+# (feature/kiss-icp-localization), so a first run reproduces his results.
+#
+# build_map and evaluate read this file too, so a map is built with exactly the
+# settings the node localizes with. Changing any setting marked [map] means
+# rebuilding the map: the node refuses a map built with different values.
+/**:
+  ros__parameters:
+    use_sim_time: true
+
+    # --- Inputs and frames ---
+    # Raw LiDAR from the CARLA bridge (carla_interface), in frame hero/lidar.
+    # Not /lidar: that's carla_interface's processed cloud, which the ground filter reads.
+    input_topic: /carla/hero/lidar
+    # QoS for the lidar: reliable or best_effort. Reliable must match a reliable publisher
+    # (the CARLA bridge is); best-effort lost 13-29% of the ~1 MB CARLA scans.
+    input_reliability: reliable
+    # The car's frame. The carla_interface bridge calls the car "hero". The LiDAR's
+    # mounting on the car is looked up in tf (hero <- the cloud's frame_id).
+    vehicle_frame: hero
+    # Frame of the published pose and map.
+    map_frame: map
+    # CARLA only: which town carla_interface loaded, to refuse a map built for
+    # another town. "" turns the check off.
+    world_info_topic: /carla/world_info
+
+    # --- The map ---
+    # Directory written by: ros2 run lidar_localization build_map. Set at launch (map_dir:=...).
+    map_dir: ""
+    # Publish the map on /localization/global_map for RViz.
+    publish_map: true
+    # m; thin the published map to one point per cube of this size (RViz only).
+    global_map_voxel_m: 1.0
+
+    # --- Point filtering [map] ---
+    # m; drop points closer than this to the car (returns from the car itself).
+    # 5.0 is KISS-ICP's default, which Aaroh's runs used.
+    min_range_m: 5.0
+    # m; drop points further than this (sparse and noisy).
+    max_range_m: 100.0
+
+    # --- KISS-ICP [map] ---
+    # m; size of the voxels KISS-ICP keeps its local map in.
+    voxel_size_m: 1.0
+    # points; at most this many points per voxel.
+    max_points_per_voxel: 20
+
+    # --- Local maps and matching ---
+    # m [map]; drive this far before a local map (chunk) is closed and matched
+    # against the stored map.
+    local_map_range_m: 60.0
+    # inliers; a MapClosures match needs more than this many to count.
+    closure_inliers_threshold: 10
+    # m; max correspondence distance of the Open3D ICP that refines a match.
+    # Aaroh found 0.25 to 2.0 made no measurable difference; revisited in PR 2.
+    icp_max_correspondence_m: 0.02
+
+    # --- Map building (build_map, slam mode) ---
+    # iterations of the g2o pose-graph optimizer.
+    pose_graph_iterations: 1000
+    # How far off an edge of the pose graph (odometry between chunks, or a loop closure) may be:
+    # m in position, deg in heading. On a Town02 drive these weights cut the SLAM map's median
+    # chunk error from 1.24 m to 0.37 m vs equal (identity) weights, which bent the map.
+    pose_graph_translation_stddev_m: 0.5
+    pose_graph_rotation_stddev_deg: 0.6
+
+    # --- Reported uncertainty ---
+    # Fixed until tracking (PR 2) measures it.
+    # m; standard deviation reported for x, y and z.
+    position_stddev_m: 0.5
+    # rad; standard deviation reported for roll, pitch and yaw (0.05 rad = 2.9 deg).
+    heading_stddev_rad: 0.05
+
+    # --- Node ---
+    # scans; scans waiting for the localizer kept at most (older ones are dropped, counted and
+    # warned about). The ROS subscription keeps as many.
+    scan_queue_size: 10
+    # CPU threads KISS-ICP may use; 0 = every core. Offline on the 64-core lab machine, every core
+    # was faster (30 ms/scan) than 8 (43 ms). Worth checking on the car's computer.
+    max_threads: 0
+    # s; how long to wait for the LiDAR mount transform in tf.
+    tf_timeout_s: 0.1
+    # poses; length of the trail drawn in RViz.
+    trail_length: 500
+    # Publish what's going on inside (KISS-ICP local map, chunks, matches, timing) on
+    # /localization/debug/*. For experiments and debugging; costs a little CPU.
+    publish_debug: false
+    # scans; how often the bigger debug clouds (KISS-ICP local map, live chunk) are sent.
+    debug_every_n_scans: 5
