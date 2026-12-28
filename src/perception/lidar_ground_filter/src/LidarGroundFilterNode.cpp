@@ -1,8 +1,8 @@
 /*
  * Package:   lidar_ground_filter
  * Filename:  LidarGroundFilterNode.cpp
- * Author:    Will Heitman, Daniel Vayman
- * Email:     w at heit dot mn
+ * Author:    Will Heitman, Daniel Vayman, Siddarth Nandyala
+ * Email:     w at heit dot mn, siddarth.nandyala@utdallas.edu
  * Copyright: 2023, Nova UTD
  * License:   MIT License
  */
@@ -27,6 +27,9 @@ LidarGroundFilterNode::LidarGroundFilterNode() : Node("lidar_ground_filter")
       std::bind(&LidarGroundFilterNode::pointCloudCb, this, std::placeholders::_1));
 
   filtered_lidar_pub = this->create_publisher<PointCloud2>("/perception/lidar/nonground", 10);
+  // The rest of the scan, with the same stamp, for voxel_3d
+  ground_lidar_pub = this->create_publisher<PointCloud2>("/perception/lidar/ground", 10);
+  overhead_lidar_pub = this->create_publisher<PointCloud2>("/perception/lidar/overhead", 10);
 }
 
 /**
@@ -41,13 +44,21 @@ void LidarGroundFilterNode::pointCloudCb(PointCloud2::SharedPtr msg)
   pcl::PointCloud<pcl::PointXYZI> raw_cloud;
   pcl::fromROSMsg(*msg, raw_cloud); // Convert the incoming message to PCL format
 
-  pcl::PointCloud<pcl::PointXYZI> filtered_cloud = removeGround(raw_cloud);
+  pcl::PointCloud<pcl::PointXYZI> ground_cloud, overhead_cloud;
+  pcl::PointCloud<pcl::PointXYZI> filtered_cloud = removeGround(raw_cloud, ground_cloud, overhead_cloud);
 
   pcl::toROSMsg(filtered_cloud, filtered_msg);
 
   filtered_msg.header = msg->header;
 
   filtered_lidar_pub->publish(filtered_msg);
+
+  PointCloud2 ground_msg, overhead_msg;
+  pcl::toROSMsg(ground_cloud, ground_msg);
+  pcl::toROSMsg(overhead_cloud, overhead_msg);
+  ground_msg.header = overhead_msg.header = msg->header;
+  ground_lidar_pub->publish(ground_msg);
+  overhead_lidar_pub->publish(overhead_msg);
 }
 
 /**
@@ -55,9 +66,14 @@ void LidarGroundFilterNode::pointCloudCb(PointCloud2::SharedPtr msg)
  * https://ieeexplore.ieee.org/document/9410344
  *
  * @param raw_cloud
- * @return pcl::PointCloud<pcl::PointXYZI>
+ * @param ground_pcd filled with the road points
+ * @param overhead_pcd filled with the points above max_height, which this filter doesn't judge
+ * @return the points that aren't road, up to max_height
  */
-pcl::PointCloud<pcl::PointXYZI> LidarGroundFilterNode::removeGround(pcl::PointCloud<pcl::PointXYZI> raw_cloud)
+pcl::PointCloud<pcl::PointXYZI> LidarGroundFilterNode::removeGround(
+    pcl::PointCloud<pcl::PointXYZI> raw_cloud,
+    pcl::PointCloud<pcl::PointXYZI> &ground_pcd,
+    pcl::PointCloud<pcl::PointXYZI> &overhead_pcd)
 {
   float lidar_height = 0.0; // TODO: Make ROS parameter
   float range = 80.0;
@@ -81,6 +97,8 @@ pcl::PointCloud<pcl::PointXYZI> LidarGroundFilterNode::removeGround(pcl::PointCl
     // If the point is within range, add the point's index to the respective cell
     if ((abs(point.x) <= range) && (abs(point.y) <= range) && (point.z <= max_height))
       grid[int(center_x + round(point.x / res))][int(center_y + round(point.y / res))].push_back(i);
+    else if (point.z > max_height)
+      overhead_pcd.push_back(point);
   }
 
   // Initialize the hG array.
@@ -189,6 +207,8 @@ pcl::PointCloud<pcl::PointXYZI> LidarGroundFilterNode::removeGround(pcl::PointCl
           {
             gridSeg[x][y] = 1;
             hG[x][y] = H;
+            for (int j : grid[x][y])
+              ground_pcd.push_back(raw_cloud.at(j));
           }
           else
           {

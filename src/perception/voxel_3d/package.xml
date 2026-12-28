@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  Package:   voxel_3d
+  Filename:  package.xml
+  Author:    Siddarth Nandyala
+  Email:     siddarth.nandyala@utdallas.edu
+  Copyright: 2026, Nova UTD
+  License:   MIT License
+-->
+<package format="3">
+  <name>voxel_3d</name>
+  <version>0.1.0</version>
+  <description>Voxel volume and ray tracing between camera pixels, 3D points and the top-down grid</description>
+  <maintainer email="project.nova@utdallas.edu">Nova</maintainer>
+  <license>MIT License</license>
+  <author email="siddarth.nandyala@utdallas.edu">Siddarth Nandyala</author>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>diagnostic_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>message_filters</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>navigator_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>lidar_ground_filter</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

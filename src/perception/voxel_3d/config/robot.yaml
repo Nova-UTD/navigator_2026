@@ -1,0 +1,29 @@
+# Package:   voxel_3d
+# Filename:  robot.yaml
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
+# What differs from params.yaml on the robot with the Ouster LiDAR and four ZED cameras.
+voxel_3d:
+  ros__parameters:
+    # The highest part of the robot is the LiDAR, 1.24 m. Measure again if anything is added on top.
+    clearance_height: 1.6      # m
+    node:
+      base_frame: base_link
+      world_frame: odom
+      lidar_frame: os_lidar
+      camera_names: [front, right, back, left]
+      camera_info_topics:
+        - /zed_front/zed_node/rgb/color/rect/camera_info
+        - /zed_right/zed_node/rgb/color/rect/camera_info
+        - /zed_rear/zed_node/rgb/color/rect/camera_info
+        - /zed_left/zed_node/rgb/color/rect/camera_info
+cloud_to_base:
+  ros__parameters:
+    base_frame: base_link
+    # x_min y_min x_max y_max, m: the body in robot_description plus 7 cm. Too small, and the robot
+    # sees its own front as an obstacle.
+    body: [-0.45, -0.55, 1.35, 0.55]
+    min_range: 0.3                    # m

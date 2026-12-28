@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+# Package:   voxel_3d
+# Filename:  cloud_to_base
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
+from voxel_3d.ros.cloud_to_base import main
+
+main()

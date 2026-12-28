@@ -81,6 +81,12 @@ object_tracker = Node(
     executable='object_tracker'
 )
 
+voxel_3d = Node(
+    package='voxel_3d',
+    executable='voxel_3d',
+    parameters=['/navigator/src/perception/voxel_3d/config/params.yaml', {'use_sim_time': True}]
+)
+
 web_bridge = Node(
     package='rosbridge_server',
     executable='rosbridge_websocket'

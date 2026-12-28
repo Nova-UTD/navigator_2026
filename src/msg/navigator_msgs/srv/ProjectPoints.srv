@@ -1,0 +1,24 @@
+# Package:   navigator_msgs
+# Filename:  ProjectPoints.srv
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
+# Where do these 3D points appear in a camera, and can the camera see them?
+string camera                      # a name from voxel_3d's camera_names, e.g. front
+geometry_msgs/Point[] points       # in the volume's frame (base_link)
+float32 margin                     # m, ignore obstacles this close in front of the point, so an
+                                   # object doesn't hide itself. 0 = the default (2 voxels)
+---
+bool success
+string message
+std_msgs/Header header
+float32[] u                        # px, NaN if not in the image
+float32[] v
+
+uint8 NOT_IN_IMAGE=0
+uint8 HIDDEN=1
+uint8 VISIBLE=2
+uint8 UNKNOWN=3                    # nothing in the way, but the point is outside the volume
+uint8[] visibility

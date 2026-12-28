@@ -59,7 +59,7 @@ flowchart TD
   BR -->|map| LM
   BR --> GF & COD & TLD & EGO
   EGO -->|/world/ego| LM
-  GF -->|/perception/lidar/nonground| VX
+  GF -->|/perception/lidar/ground, nonground, overhead| VX
   VX -->|/perception/lidar/voxels| LC & SG
   GF -.->|/perception/lidar/nonground| SM
   LC -->|/perception/lidar/objects| TR
@@ -94,7 +94,7 @@ flowchart TD
 | `common/` | `nova_common` | Not started. Shared code: route maths (`frenet.py`), the heartbeat helper | [#17](https://github.com/Nova-UTD/navigator_2026/issues/17), [#15](https://github.com/Nova-UTD/navigator_2026/issues/15) |
 | `map/` | `lane_map` | Not started | [#10](https://github.com/Nova-UTD/navigator_2026/issues/10) (sub-issues [#11](https://github.com/Nova-UTD/navigator_2026/issues/11), [#16](https://github.com/Nova-UTD/navigator_2026/issues/16), [#17](https://github.com/Nova-UTD/navigator_2026/issues/17), [#18](https://github.com/Nova-UTD/navigator_2026/issues/18), [#19](https://github.com/Nova-UTD/navigator_2026/issues/19)) |
 | `perception/` | `lidar_ground_filter` | **Works** | |
-| | `voxel_3d` | Not started | [#12](https://github.com/Nova-UTD/navigator_2026/issues/12) |
+| | `voxel_3d` | **Works** | [#12](https://github.com/Nova-UTD/navigator_2026/issues/12) |
 | | `lidar_cluster` | Not started | [#20](https://github.com/Nova-UTD/navigator_2026/issues/20) |
 | | `camera_object_detector` | **Works**, needs fixing | [#13](https://github.com/Nova-UTD/navigator_2026/issues/13) |
 | | `traffic_light_detector` | **Works**, needs checking | [#14](https://github.com/Nova-UTD/navigator_2026/issues/14) |
@@ -128,7 +128,7 @@ source install/setup.bash
 ros2 launch launches/launch.carla.py
 ```
 
-For now this starts only `lidar_ground_filter` and RViz, so the car doesn't move. New nodes are added to `launches/launch.carla.py` as they're written.
+For now this starts only `lidar_ground_filter`, `voxel_3d` and RViz, so the car doesn't move. New nodes are added to `launches/launch.carla.py` as they're written.
 
 ## Topics
 | Topic | Published by | Read by |
@@ -136,7 +136,9 @@ For now this starts only `lidar_ground_filter` and RViz, so the car doesn't move
 | `/mission/goal` | RViz click or launch setting | `lane_map` |
 | `/map/road_ahead` | `lane_map` | `prediction`, `light_state`, `behaviour_planner`, `trajectory_planner` |
 | `/perception/lidar/nonground` | `lidar_ground_filter` | `voxel_3d`, `safety_monitor` |
+| `/perception/lidar/ground`, `/perception/lidar/overhead` | `lidar_ground_filter` | `voxel_3d` |
 | `/perception/lidar/voxels` | `voxel_3d` | `lidar_cluster`, `static_obstacle_grid` |
+| `/perception/voxels/volume`, `grid`, `heights` | `voxel_3d` | any node that converts between pixels, 3D and the grid |
 | `/perception/lidar/objects` | `lidar_cluster` | `object_tracker` |
 | `/perception/camera/objects` | `camera_object_detector` | `object_tracker` |
 | `/perception/camera/traffic_lights` | `traffic_light_detector` | `light_state` |
