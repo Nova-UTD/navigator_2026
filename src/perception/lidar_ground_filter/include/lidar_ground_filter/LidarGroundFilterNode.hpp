@@ -49,6 +49,8 @@ namespace navigator
 
       // Publishers
       rclcpp::Publisher<PointCloud2>::SharedPtr filtered_lidar_pub;
+      rclcpp::Publisher<PointCloud2>::SharedPtr ground_lidar_pub;
+      rclcpp::Publisher<PointCloud2>::SharedPtr overhead_lidar_pub;
 
       // Subscribers
       rclcpp::Subscription<Clock>::SharedPtr clock_sub;
@@ -62,7 +64,10 @@ namespace navigator
 
       Clock clock;
 
-      pcl::PointCloud<pcl::PointXYZI> removeGround(pcl::PointCloud<pcl::PointXYZI> raw_cloud);
+      pcl::PointCloud<pcl::PointXYZI> removeGround(
+          pcl::PointCloud<pcl::PointXYZI> raw_cloud,
+          pcl::PointCloud<pcl::PointXYZI> &ground_pcd,
+          pcl::PointCloud<pcl::PointXYZI> &overhead_pcd);
       
     };
 

@@ -1,0 +1,43 @@
+voxel_3d:
+  ros__parameters:
+    # The volume, in base_link. x and y match /world/static_grid.
+    resolution: 0.2            # m, edge of a voxel
+    x_min: -20.0               # m, behind the car
+    x_max: 40.0                # m, ahead
+    y_min: -30.0               # m, right
+    y_max: 30.0                # m, left
+    z_min: -2.0                # m, low enough for a road going downhill
+    z_max: 6.0                 # m, high enough for clearance_height on a road going uphill
+    default_ground_z: 0.0      # m, ground height if the LiDAR saw no ground at all
+    max_ray_dist: 60.0         # m, rays stop here
+
+    # Closing gaps between LiDAR hits, for ray tracing only
+    gap_fill_angle: 0.03       # rad, about twice the angle between beams. 0 turns it off
+    gap_fill_max: 4            # voxels, never fill a gap wider than this
+
+    # Heights above the local ground
+    obstacle_min_height: 0.15  # m, anything lower is road noise
+    clearance_height: 2.5      # m, anything higher can be driven under. The roof LiDAR is at 2.08 m
+    free_max_height: 1.0       # m, a ray lower than this shows the cell under it is free
+    assumed_height: 2.0        # m, used by lift() where the LiDAR has no height
+
+    # Memory
+    memory_enabled: true
+    memory_s: 2.0              # s, how long an unseen obstacle is remembered
+    clear_after_misses: 3      # frames a ray must pass through a voxel before it's forgotten
+    max_speed: 30.0            # m/s, a pose moving faster than this has jumped: memory is cleared
+
+    node:
+      base_frame: base_link    # the volume's frame; the clouds must be in it
+      world_frame: map         # fixed frame for the memory
+      lidar_frame: hero/lidar  # where the rays start (tf)
+      tick_hz: 50.0            # Hz, how often to check for a new frame
+      tf_wait_s: 0.3           # s, wait this long for the car's pose, then go on without memory
+      viz_hz: 5.0              # Hz, RViz cubes
+      # Same length and order. Intrinsics and poses come from CameraInfo and tf.
+      camera_names: [front, right, back, left]
+      camera_info_topics:
+        - /carla/hero/rgb_front/camera_info
+        - /carla/hero/rgb_right/camera_info
+        - /carla/hero/rgb_back/camera_info
+        - /carla/hero/rgb_left/camera_info

@@ -1,0 +1,19 @@
+# Where do these camera pixels land in the world? Answered from the newest voxel volume.
+string camera                      # a name from voxel_3d's camera_names, e.g. front
+float32[] u                        # px, column
+float32[] v                        # px, row
+---
+bool success
+string message                     # why it failed
+std_msgs/Header header             # stamp and frame of the volume that was used
+
+# LEFT_VOLUME and MAX_DIST mean nothing was measured there. They do NOT mean it's clear.
+uint8 LEFT_VOLUME=0
+uint8 MAX_DIST=1
+uint8 GROUND=2
+uint8 OBSTACLE=3
+uint8[] kind
+geometry_msgs/Point[] points       # NaN for LEFT_VOLUME
+float32[] distance                 # m from the camera
+int32[] row                        # cell in the top-down grid, -1 if no hit
+int32[] column

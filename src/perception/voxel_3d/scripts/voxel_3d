@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from voxel_3d.ros.node import main
+
+main()
