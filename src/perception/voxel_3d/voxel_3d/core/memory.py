@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  memory.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Remembers obstacles for a few seconds after the LiDAR stops seeing them."""
 import numpy as np
 
@@ -40,6 +46,7 @@ class VoxelMemory:
         return len(self._keys)
 
     def _key(self, xyz):
+        """World position -> one int64 per voxel (21 bits per axis), to compare them fast."""
         i = np.floor(xyz / self.cfg.resolution).astype(np.int64) + _HALF
         return (i[:, 0] << (2 * _BITS)) | (i[:, 1] << _BITS) | i[:, 2]
 

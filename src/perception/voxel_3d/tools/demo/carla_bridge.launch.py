@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  carla_bridge.launch.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """CARLA bridge for the voxel_3d demo (runs in the carla_bridge container)."""
 from ament_index_python import get_package_share_directory
 from launch import LaunchDescription

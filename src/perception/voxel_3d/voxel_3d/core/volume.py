@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  volume.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """The live voxel volume: one LiDAR frame, around the car."""
 from enum import IntEnum
 from typing import NamedTuple
@@ -17,6 +23,8 @@ class Hit(IntEnum):
 
 
 class Visibility(IntEnum):
+    """Whether a camera can see a point."""
+
     NOT_IN_IMAGE = 0
     HIDDEN = 1
     VISIBLE = 2
@@ -24,6 +32,8 @@ class Visibility(IntEnum):
 
 
 class RayHits(NamedTuple):
+    """The answer for N rays, one row per ray, in the order they were asked."""
+
     kind: np.ndarray      # (N,) Hit
     point: np.ndarray     # (N, 3) base_link, NaN if the ray left the volume
     distance: np.ndarray  # (N,) metres
@@ -31,10 +41,12 @@ class RayHits(NamedTuple):
 
     @property
     def hit(self):
+        """(N,) True where the ray reached the ground or an obstacle."""
         return self.kind >= Hit.GROUND
 
 
 def _points(p):
+    """Any (N, 3 or more) array -> the contiguous (N, 3) float32 the C++ core needs."""
     p = np.asarray(p, np.float32)
     if p.size == 0:
         return np.empty((0, 3), np.float32)
@@ -44,6 +56,14 @@ def _points(p):
 
 
 class VoxelVolume:
+    """
+    The voxels around the car for one LiDAR scan, and the questions you can ask them.
+
+    Fill it with build(), or with load() if another node sent it. Then use pixel_to_3d(),
+    raytrace() and visibility(). All points are in base_link, metres. The data is in the C++
+    core; the properties return copies.
+    """
+
     UNKNOWN, FREE, OCCUPIED, INFERRED = 0, 1, 2, 3
 
     def __init__(self, cfg):

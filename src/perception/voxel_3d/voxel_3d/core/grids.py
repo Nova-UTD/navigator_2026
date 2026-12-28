@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  grids.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """3D -> 2D (flatten) and 2D -> 3D (lift). All grids are indexed [ix, iy]: forward, left."""
 from enum import IntEnum
 from typing import NamedTuple
@@ -31,6 +37,8 @@ class Flat(NamedTuple):
 
 
 class Lifted(NamedTuple):
+    """A 2D grid given real heights. All arrays are (nx, ny)."""
+
     bottom: np.ndarray  # metres in base_link, NaN where the cell isn't set
     top: np.ndarray
     height: np.ndarray  # Height

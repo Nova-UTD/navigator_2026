@@ -1,4 +1,11 @@
 #!/bin/bash
+# Package:   voxel_3d
+# Filename:  run_zed_trip.sh
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 # Usage: run_zed_trip.sh <bag folder> <run name>. Plays a ZED-cloud bag at 3x through voxel_3d.
 set -u
 D=~/voxel_3d_demo; mkdir -p $D/runs/$2

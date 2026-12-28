@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  convert.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """ROS messages <-> plain numpy."""
 from array import array
 
@@ -11,6 +17,7 @@ from voxel_3d.core import Config, VoxelVolume
 
 
 def stamp_to_sec(stamp):
+    """builtin_interfaces/Time -> seconds."""
     return stamp.sec + stamp.nanosec * 1e-9
 
 
@@ -39,7 +46,11 @@ def cloud_to_xyz(msg):
 
 
 def xyz_to_cloud(xyz, header, intensity=False):
-    """intensity=True adds a zero intensity field, for nodes that expect one."""
+    """
+    (N, 3) points -> PointCloud2.
+
+    intensity=True adds a zero intensity field, for nodes that expect one.
+    """
     xyz = np.asarray(xyz, np.float32).reshape(-1, 3)
     names = ['x', 'y', 'z']
     if intensity:
@@ -65,14 +76,17 @@ def transform_to_matrix(t):
 
 
 def _bits(mask):
+    """Bool array -> one bit each, lowest bit first."""
     return _array('B', np.packbits(mask.ravel(), bitorder='little'), np.uint8)
 
 
 def _unbits(data, n):
+    """Undo _bits. n: how many there were."""
     return np.unpackbits(np.frombuffer(data, np.uint8), count=n, bitorder='little')
 
 
 def volume_to_msg(volume, header):
+    """VoxelVolume -> message."""
     cfg, state = volume.cfg, volume.state
     nx, ny, nz = cfg.shape
     return VoxelVolumeMsg(
@@ -103,6 +117,7 @@ def msg_to_volume(msg, reuse=None):
 
 
 def _grid_info(cfg, header):
+    """Size and position of the top-down grid."""
     nx, ny, _ = cfg.shape
     info = MapMetaData(map_load_time=header.stamp, resolution=cfg.resolution, width=nx, height=ny)
     info.origin.position.x, info.origin.position.y = cfg.x_min, cfg.y_min
@@ -111,11 +126,13 @@ def _grid_info(cfg, header):
 
 
 def flat_to_occupancy(flat, cfg, header):
+    """Flat -> OccupancyGrid."""
     return OccupancyGrid(header=header, info=_grid_info(cfg, header),
                          data=_array('b', flat.occupancy_grid_data(), np.int8))
 
 
 def flat_to_heights(flat, volume, header):
+    """Flat and the ground -> HeightGrid. Transposed, because ROS grids go row by row (y)."""
     def layer(a):
         return _array('f', a.T, np.float32)
     return HeightGrid(
@@ -126,8 +143,10 @@ def flat_to_heights(flat, volume, header):
 
 
 def points_to_array(points):
+    """List of geometry_msgs/Point -> (N, 3)."""
     return np.array([(p.x, p.y, p.z) for p in points], np.float64).reshape(-1, 3)
 
 
 def array_to_points(xyz):
+    """(N, 3) -> list of geometry_msgs/Point."""
     return [Point(x=x, y=y, z=z) for x, y, z in xyz.tolist()]

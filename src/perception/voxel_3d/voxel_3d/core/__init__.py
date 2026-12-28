@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  __init__.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Camera pixel <-> 3D point <-> top-down grid, through a voxel volume. No ROS here."""
 from .camera import Camera
 from .config import Config

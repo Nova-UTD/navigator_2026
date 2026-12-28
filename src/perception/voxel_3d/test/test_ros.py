@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  test_ros.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Message conversions and the running node. Skipped where ROS isn't installed."""
 import time
 

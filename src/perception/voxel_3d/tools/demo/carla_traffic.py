@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  carla_traffic.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Drives the ego on autopilot among traffic, and logs where everything really is."""
 import json
 import random

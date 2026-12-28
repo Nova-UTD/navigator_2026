@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  robot.launch.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """voxel_3d on the Ouster + ZED robot, live or from a rosbag (then use_sim_time:=true)."""
 from pathlib import Path
 

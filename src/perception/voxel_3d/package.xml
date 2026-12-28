@@ -1,11 +1,20 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  Package:   voxel_3d
+  Filename:  package.xml
+  Author:    Siddarth Nandyala
+  Email:     siddarth.nandyala@utdallas.edu
+  Copyright: 2026, Nova UTD
+  License:   MIT License
+-->
 <package format="3">
   <name>voxel_3d</name>
   <version>0.1.0</version>
   <description>Voxel volume and ray tracing between camera pixels, 3D points and the top-down grid</description>
   <maintainer email="project.nova@utdallas.edu">Nova</maintainer>
   <license>MIT License</license>
+  <author email="siddarth.nandyala@utdallas.edu">Siddarth Nandyala</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>

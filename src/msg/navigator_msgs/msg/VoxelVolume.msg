@@ -1,3 +1,10 @@
+# Package:   navigator_msgs
+# Filename:  VoxelVolume.msg
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 # The 3D voxel volume around the car for one LiDAR frame, from voxel_3d.
 # In Python don't decode this by hand: use voxel_3d.ros.client.VoxelClient.
 

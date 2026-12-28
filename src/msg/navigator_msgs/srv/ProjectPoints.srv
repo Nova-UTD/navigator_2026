@@ -1,3 +1,10 @@
+# Package:   navigator_msgs
+# Filename:  ProjectPoints.srv
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 # Where do these 3D points appear in a camera, and can the camera see them?
 string camera                      # a name from voxel_3d's camera_names, e.g. front
 geometry_msgs/Point[] points       # in the volume's frame (base_link)

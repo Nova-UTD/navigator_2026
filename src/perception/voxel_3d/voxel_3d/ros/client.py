@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  client.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """
 Use the voxel volume from another Python node, with no service round trip.
 
@@ -21,6 +27,8 @@ DEFAULT_CAMERAS = {n: f'/carla/hero/rgb_{n}/camera_info'
 
 
 class VoxelClient:
+    """A local, always current copy of the voxel volume and the cameras."""
+
     def __init__(self, node, camera_info_topics=None, tf_buffer=None, on_volume=None):
         """
         camera_info_topics: {name: topic}, the CARLA cameras by default.
@@ -39,6 +47,7 @@ class VoxelClient:
         node.create_subscription(VoxelVolume, '/perception/voxels/volume', self._store, 1)
 
     def _store(self, msg):
+        """Decode the new volume into the same memory, then tell the owner."""
         self.volume = msg_to_volume(msg, reuse=self.volume)
         self.header = msg.header
         if self._on_volume:

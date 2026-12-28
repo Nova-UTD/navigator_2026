@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Package:   voxel_3d
+# Filename:  record.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Saves voxel_3d's live output next to the camera images and CARLA's depth ground truth."""
 import json
 from pathlib import Path

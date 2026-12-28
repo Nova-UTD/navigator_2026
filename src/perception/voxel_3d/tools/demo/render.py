@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Package:   voxel_3d
+# Filename:  render.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """
 render.py carla|robot|trip <out.mp4> <cards.json> <run folder> [run folder ...]
 

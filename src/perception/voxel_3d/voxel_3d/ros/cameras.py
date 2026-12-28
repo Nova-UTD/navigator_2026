@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  cameras.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Camera models from CameraInfo and tf. Nothing about the cameras is hard-coded."""
 import numpy as np
 from rclpy.qos import qos_profile_sensor_data
@@ -11,6 +17,8 @@ from .convert import transform_to_matrix
 
 
 class CameraBook:
+    """Listens to every camera's CameraInfo and makes its Camera when asked."""
+
     def __init__(self, node, tf_buffer, base_frame, topics):
         """Topics: {camera name: CameraInfo topic}."""
         self._node, self._tf, self._base = node, tf_buffer, base_frame

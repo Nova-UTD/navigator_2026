@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  camera.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Pinhole camera, with the parts that never change computed once."""
 from functools import cached_property
 

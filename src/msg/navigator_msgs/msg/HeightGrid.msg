@@ -1,3 +1,10 @@
+# Package:   navigator_msgs
+# Filename:  HeightGrid.msg
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 # Top-down grid that keeps height, from voxel_3d. All arrays use nav_msgs/OccupancyGrid order:
 # index = row (y, left) * info.width + column (x, forward).
 

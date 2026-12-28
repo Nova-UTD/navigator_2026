@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Package:   voxel_3d
+# Filename:  benchmark.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Times the core on simulated 60,000-ray LiDAR frames. Takes a few seconds."""
 from pathlib import Path
 import sys

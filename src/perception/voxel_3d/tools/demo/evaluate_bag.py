@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Package:   voxel_3d
+# Filename:  evaluate_bag.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """evaluate_bag.py <run folder>: scores voxel_3d on a real robot, where nothing gives the truth.
 
 Two questions the LiDAR can answer about itself:

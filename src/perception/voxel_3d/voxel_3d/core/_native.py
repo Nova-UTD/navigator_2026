@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  _native.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Loads the compiled C++ core."""
 import ctypes as ct
 import os

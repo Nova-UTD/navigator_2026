@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  cloud_to_base.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Puts a real LiDAR's cloud in base_link, without the car's own body, as /lidar."""
 import numpy as np
 import rclpy
@@ -12,6 +18,12 @@ from . import convert
 
 
 class CloudToBase(Node):
+    """
+    Robot only. cloud_in (the LiDAR's own frame) -> /lidar (base_link).
+
+    Points on the robot's own body are removed, or it would see itself as an obstacle.
+    """
+
     def __init__(self):
         super().__init__('cloud_to_base')
         self.base = self.declare_parameter('base_frame', 'base_link').value
@@ -24,6 +36,7 @@ class CloudToBase(Node):
         self.create_subscription(PointCloud2, 'cloud_in', self.callback, qos_profile_sensor_data)
 
     def callback(self, msg):
+        """Move one cloud to base_link and cut out the body."""
         try:
             pose = convert.transform_to_matrix(self.tf.lookup_transform(
                 self.base, msg.header.frame_id, Time()).transform)

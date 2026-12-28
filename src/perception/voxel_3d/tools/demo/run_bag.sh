@@ -1,4 +1,11 @@
 #!/bin/bash
+# Package:   voxel_3d
+# Filename:  run_bag.sh
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 # Usage: run_bag.sh <bag folder> <run name>. Plays a robot bag through voxel_3d (no CARLA).
 set -u
 D=~/voxel_3d_demo; mkdir -p $D/runs/$2

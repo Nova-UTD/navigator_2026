@@ -1,3 +1,10 @@
+# Package:   voxel_3d
+# Filename:  params.yaml
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 voxel_3d:
   ros__parameters:
     # The volume, in base_link. x and y match /world/static_grid.

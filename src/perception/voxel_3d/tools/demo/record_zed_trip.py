@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Package:   voxel_3d
+# Filename:  record_zed_trip.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """
 record_zed_trip.py <out folder> <seconds>: runs bags that only hold the four ZED clouds.
 

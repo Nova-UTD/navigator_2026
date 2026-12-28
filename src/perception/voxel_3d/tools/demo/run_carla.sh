@@ -1,4 +1,11 @@
 #!/bin/bash
+# Package:   voxel_3d
+# Filename:  run_carla.sh
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 # Usage: run_carla.sh <seconds> <run name>. On the lab machine, with CARLA on port 2057.
 # Starts the bridge, traffic, ground filter, voxel_3d and the recorder, then stops them all.
 set -u

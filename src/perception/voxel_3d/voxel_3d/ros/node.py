@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  node.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """ROS wrapper: LiDAR in, voxel volume, grids and projection services out."""
 from dataclasses import fields
 
@@ -22,6 +28,13 @@ from .cameras import CameraBook
 
 
 class Voxel3DNode(Node):
+    """
+    Turns each LiDAR scan into the voxel volume and publishes it.
+
+    The callback only stores the newest scan and tick() processes it, so scans are skipped rather
+    than queued if the computer is slow. The logic is in voxel_3d.core.
+    """
+
     def __init__(self):
         super().__init__('voxel_3d')
         defaults = Config()
@@ -74,12 +87,15 @@ class Voxel3DNode(Node):
         self.create_timer(1.0, self.heartbeat, clock=self.wall)
 
     def now(self):
+        """Wall time in seconds, which keeps running when the simulator is paused."""
         return self.wall.now().nanoseconds * 1e-9
 
     def store(self, *clouds):
+        """Keep the newest scan: nonground, ground and overhead with the same stamp."""
         self.latest, self.arrived = clouds, self.now()
 
     def tick(self):
+        """Process the newest scan, once the transforms it needs are there."""
         if self.latest is None:
             return
         header = self.latest[0].header
@@ -119,6 +135,7 @@ class Voxel3DNode(Node):
         self.work_ms = (self.now() - start) * 1e3
 
     def publish(self, frame, header):
+        """Publish the results with the scan's stamp."""
         volume = self.pipeline.volume
         self.voxels_pub.publish(convert.xyz_to_cloud(volume.thinned_cloud(), header))
         self.grid_pub.publish(convert.flat_to_occupancy(frame.flat, self.cfg, header))
@@ -143,6 +160,7 @@ class Voxel3DNode(Node):
         return camera
 
     def pixels_to_3d(self, request, response):
+        """Service: camera pixels -> 3D points and grid cells."""
         camera = self._ready(response, request.camera)
         if camera is None:
             return response
@@ -157,6 +175,7 @@ class Voxel3DNode(Node):
         return response
 
     def project_points(self, request, response):
+        """Service: 3D points -> camera pixels, and whether the camera can see them."""
         camera = self._ready(response, request.camera)
         if camera is None:
             return response
@@ -168,6 +187,7 @@ class Voxel3DNode(Node):
         return response
 
     def heartbeat(self):
+        """Once a second: STALE if no scan arrived in the last second."""
         age = None if self.arrived is None else self.now() - self.arrived
         ok = age is not None and age < 1.0
         self.heartbeat_pub.publish(DiagnosticStatus(

@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  viz.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """RViz cubes: obstacles by height, remembered ones, and things overhead."""
 from geometry_msgs.msg import Point
 import numpy as np
@@ -6,6 +12,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 
 
 def _cubes(points, header, res, ns, colors, alpha):
+    """One marker with a cube per point. Deletes the old one if there are no points."""
     m = Marker(header=header, ns=ns, id=0, type=Marker.CUBE_LIST, action=Marker.ADD)
     m.pose.orientation.w = 1.0
     m.scale.x = m.scale.y = m.scale.z = res * 0.95
@@ -26,6 +33,7 @@ def height_colors(h, clearance):
 
 
 def markers(volume, remembered, header):
+    """Two markers: what is seen in this scan, and what is only remembered."""
     cfg = volume.cfg
 
     def snap(p):

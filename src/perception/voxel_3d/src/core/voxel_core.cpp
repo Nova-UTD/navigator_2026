@@ -1,3 +1,12 @@
+/*
+ * Package:   voxel_3d
+ * Filename:  voxel_core.cpp
+ * Author:    Siddarth Nandyala
+ * Email:     siddarth.nandyala@utdallas.edu
+ * Copyright: 2026, Nova UTD
+ * License:   MIT License
+ */
+
 #include "voxel_3d/core/voxel_core.hpp"
 
 #include <algorithm>

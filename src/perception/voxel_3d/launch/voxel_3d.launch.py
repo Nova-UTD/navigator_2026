@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  voxel_3d.launch.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Runs voxel_3d with the ground filter it needs. Something must publish /lidar and tf."""
 from pathlib import Path
 

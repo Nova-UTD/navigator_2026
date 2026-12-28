@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  conftest.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Uses the installed library if there is one, otherwise compiles the core for the tests."""
 import os
 from pathlib import Path

@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  scene.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """A small simulated world: a (sloped) road, boxes, and the CARLA LiDAR and cameras."""
 import math
 

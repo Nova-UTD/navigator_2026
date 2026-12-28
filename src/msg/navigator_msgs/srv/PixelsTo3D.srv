@@ -1,3 +1,10 @@
+# Package:   navigator_msgs
+# Filename:  PixelsTo3D.srv
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 # Where do these camera pixels land in the world? Answered from the newest voxel volume.
 string camera                      # a name from voxel_3d's camera_names, e.g. front
 float32[] u                        # px, column

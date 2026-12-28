@@ -1,9 +1,17 @@
+# Package:   voxel_3d
+# Filename:  config.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Settings, filled from config/params.yaml."""
 from dataclasses import dataclass, fields
 
 
 @dataclass(frozen=True)
 class Config:
+    """All settings of the core. Frozen, so nothing can change them while it runs."""
+
     # The defaults match config/params.yaml, which explains each one (a test checks this).
     resolution: float = 0.2
     x_min: float = -20.0
@@ -35,6 +43,7 @@ class Config:
 
     @classmethod
     def from_dict(cls, params):
+        """Make a Config from a dict, and fail on names that don't exist (typos)."""
         unknown = set(params) - {f.name for f in fields(cls)}
         if unknown:
             raise ValueError(f'unknown settings: {sorted(unknown)}')
@@ -48,4 +57,5 @@ class Config:
 
     @property
     def origin(self):
+        """Low corner of the volume in base_link, metres."""
         return (self.x_min, self.y_min, self.z_min)

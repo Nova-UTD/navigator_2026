@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+# Package:   voxel_3d
+# Filename:  evaluate_carla.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Compares voxel_3d with CARLA's depth camera: pixel -> 3D, visibility, and the old method."""
 import json
 import sys

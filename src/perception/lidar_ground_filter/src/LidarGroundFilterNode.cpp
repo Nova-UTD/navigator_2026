@@ -1,8 +1,8 @@
 /*
  * Package:   lidar_ground_filter
  * Filename:  LidarGroundFilterNode.cpp
- * Author:    Will Heitman, Daniel Vayman
- * Email:     w at heit dot mn
+ * Author:    Will Heitman, Daniel Vayman, Siddarth Nandyala
+ * Email:     w at heit dot mn, siddarth.nandyala@utdallas.edu
  * Copyright: 2023, Nova UTD
  * License:   MIT License
  */

@@ -1,8 +1,27 @@
 # voxel_3d
 
+**Author:** Siddarth Nandyala (siddarth.nandyala@utdallas.edu)
+
 **Status:** the core and the ROS node work, tested live in CARLA and on short real recordings. Not yet driven with on the car. Spec: [#12](https://github.com/Nova-UTD/navigator_2026/issues/12).
 
 Builds a 3D voxel volume around the car from each LiDAR frame, and converts between camera pixels, 3D points (`base_link`) and the top-down grid. Because it keeps height, a branch 3.4 m over the road doesn't block it, but one at 1.9 m does.
+
+![voxel_3d in CARLA](docs/carla_demo.jpg)
+
+*One frame from the CARLA test: the camera coloured by distance, the voxels, the top-down grid, and the check against CARLA's true depth. Pixel 1 is wrong because `carla_interface` removes LiDAR points within 3 m of the car.*
+
+## Documentation
+| Page | For |
+|---|---|
+| [Using it from your code](docs/using_voxel_3d.md) | writing a node that needs pixels, 3D points or the grid |
+| [How it works](docs/how_it_works.md) | changing this package: every step, and where the code is |
+| [Testing](docs/testing.md) | unit tests, speed, RViz, CARLA and bag runs |
+
+## What it gives you
+- **Pixel to 3D:** where a camera pixel lands in the world, stopping at obstacles instead of assuming an empty road.
+- **3D to pixel:** where a point appears in each camera, and whether something hides it.
+- **A top-down grid that knows height:** things the car fits under don't block it.
+- **Memory:** obstacles stay for 2 s after they go out of view, and are cleared when the LiDAR sees through them.
 
 ## Run it
 ```bash
@@ -22,6 +41,8 @@ ros2 launch voxel_3d robot.launch.py       # Ouster + ZED robot; use_sim_time:=t
 | service | `/perception/voxels/pixels_to_3d` | `PixelsTo3D` |
 | service | `/perception/voxels/project_points` | `ProjectPoints` |
 
+It needs `/lidar` in `base_link`, and tf for `base_link` to the LiDAR, the cameras and the world frame. On the robot, `robot.launch.py` makes `/lidar` from `/ouster/points`.
+
 ## Use it from another node
 In Python, `VoxelClient` keeps a local copy, so there is no service call per question:
 ```python
@@ -31,7 +52,7 @@ self.voxels = VoxelClient(self)               # in __init__
 camera, why = self.voxels.camera('front')     # None and the reason until tf and CameraInfo arrive
 hits = self.voxels.volume.pixel_to_3d(u, v, camera)
 ```
-From C++, use the topics or the two services.
+From C++, use the topics or the two services. More examples are in [Using it from your code](docs/using_voxel_3d.md).
 
 ## Use the core without ROS
 ```python
@@ -68,7 +89,29 @@ Grids are indexed `[ix, iy]` (forward, left). `flat.occupancy_grid_data()` gives
 - Memory is only as good as the pose it's given. Call `memory.clear()` if the pose jumps.
 
 ## Settings
-`config/params.yaml`, each with its unit and what it's for.
+Every setting is in `config/params.yaml` with its unit and what it's for. `config/robot.yaml` holds what differs on the robot. The ones you're most likely to change:
+
+| Setting | Default | Change it when |
+|---|---|---|
+| `clearance_height` | 2.5 m (robot: 1.6 m) | the vehicle's height changes, or something is mounted on top |
+| `obstacle_min_height` | 0.15 m | low things must count as obstacles, or road noise shows up as obstacles |
+| `memory_s` | 2.0 s | obstacles should be remembered for longer or shorter |
+| `memory_enabled` | true | another package takes over the memory |
+| `body` (robot only) | see file | the robot sees itself as an obstacle |
+| `camera_names`, `camera_info_topics` | CARLA's four | the cameras change |
+
+## If something is wrong
+| What you see | Likely cause |
+|---|---|
+| No output, "waiting for the LiDAR position" | no tf from `base_link` to `lidar_frame` |
+| No output and no message | one of the three `/perception/lidar/*` clouds is missing, so scans can't be matched. Is `lidar_ground_filter` running? |
+| "LiDAR is in '...', expected 'base_link'" | the clouds aren't in `base_link`. On the robot, use `robot.launch.py` |
+| "no pose for this frame, so no memory" | no tf from `world_frame` to `base_link` at the scan's time. Everything else still works |
+| A service says "no CameraInfo" | wrong topic in `camera_info_topics`, or the camera isn't running |
+| An obstacle always right in front of the robot | `body` is smaller than the real robot |
+| Doors or branches block the grid when they shouldn't | `clearance_height` is higher than the vehicle needs |
+
+`/system/heartbeat` shows the number of frames, how many had no pose, and the time per frame.
 
 ## Test and measure
 ```bash

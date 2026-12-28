@@ -1,3 +1,9 @@
+# Package:   voxel_3d
+# Filename:  frames.py
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
 """Loads frames saved by record.py or record_bag.py."""
 import os
 from pathlib import Path

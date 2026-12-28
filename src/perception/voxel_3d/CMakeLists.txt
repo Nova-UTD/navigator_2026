@@ -1,3 +1,10 @@
+# Package:   voxel_3d
+# Filename:  CMakeLists.txt
+# Author:    Siddarth Nandyala
+# Email:     siddarth.nandyala@utdallas.edu
+# Copyright: 2026, Nova UTD
+# License:   MIT License
+
 cmake_minimum_required(VERSION 3.8)
 project(voxel_3d)
 
